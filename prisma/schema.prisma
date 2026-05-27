@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Supabase PostgreSQL configuration
+// Use connection pooling (port 6543) for general queries
+// Use direct connection (port 5432) for migrations
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================
+// SHOPIFY SESSION MANAGEMENT
+// ============================================
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+// ============================================
+// PET WELLNESS AI GUARDIAN MODELS
+// ============================================
+
+// Shop - Installed merchant stores with additional metadata
+model Shop {
+  id            String   @id @default(cuid())
+  shopifyDomain String   @unique
+  shopName      String?
+  email         String?
+  timezone      String   @default("America/New_York")
+  unitSystem    String   @default("imperial") // imperial | metric
+  pets          Pet[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([shopifyDomain])
+}
+
+// Pet - Customer pet profiles
+model Pet {
+  id            String         @id @default(cuid())
+  shopId        String
+  shop          Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customerId    String?        // Shopify customer ID
+  customerEmail String?        // For easy lookup
+  name          String
+  species       String         // dog, cat, bird, etc.
+  breed         String?
+  weightLbs     Float          // Imperial default (US/Canada market)
+  birthDate     DateTime?
+  imageUrl      String?
+  notes         String?
+  isActive      Boolean        @default(true)
+  healthRecords HealthRecord[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([shopId])
+  @@index([customerId])
+  @@index([customerEmail])
+}
+
+// HealthRecord - AI analysis results
+model HealthRecord {
+  id                 String   @id @default(cuid())
+  petId              String
+  pet                Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+  symptoms           String[] // Array of reported symptoms
+  wellnessScore      Int      // 0-100 score
+  riskLevel          String   @default("low") // low | medium | high | critical
+  aiProvider         String   @default("mock") // mock | groq | gemini | claude
+  aiModelVersion     String?
+  aiAnalysis         String   // JSON blob of full AI response
+  recommendations    String[] // Product recommendation IDs or names
+  suggestedTags      String[] // Tags to apply (e.g., 'pet-needs-diet')
+  tagsApplied        Boolean  @default(false)
+  merchantViewed     Boolean  @default(false)
+  merchantViewedAt   DateTime?
+  createdAt          DateTime @default(now())
+
+  @@index([petId])
+  @@index([wellnessScore])
+  @@index([riskLevel])
+  @@index([createdAt])
+}

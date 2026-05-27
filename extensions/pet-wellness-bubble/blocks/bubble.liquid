@@ -1,0 +1,25 @@
+{% schema %}
+{
+  "name": "Pet Wellness Bubble",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}
+
+<!-- Initialize the Widget -->
+<script type="module">
+  // We need to fetch the loader from the running Remix App.
+  // We will assume the app uses an App Proxy for clean integration.
+  // Proxy path: /apps/pet-wellness
+  
+  const appUrl = "https://pet-wellness-guardian.fly.dev"; // Placeholder
+  // DYNAMIC URL SOLUTION:
+  // We'll inject the script pointing to the app proxy.
+  
+  const scriptUrl = "/apps/pet-wellness/api/widget-loader?customerId={{ customer.id }}";
+  
+  const script = document.createElement('script');
+  script.src = scriptUrl;
+  script.async = true;
+  document.body.appendChild(script);
+</script>
